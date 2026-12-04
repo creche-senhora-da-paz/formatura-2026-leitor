@@ -41,6 +41,7 @@
     <h3>FORM​​ATURA 2026</h3>
     <div id="leitor"></div>
     <button onclick="iniciarLeitor()">LER QR CODE</button>
+    <button onclick="confirmarEntrada()">CONFIRMAR ENTRADA</button>
     <div id="resultado">Aguardando leitura do convite.</div>
   </div>
 
@@ -48,7 +49,7 @@
 const SISTEMA = "https://script.google.com/macros/s/AKfycbzW8fvsWD3KhiVEYygvmYLyv8r0PyTl2WK-Ms1NYj3cMpu0HXaY2Z1Yy3AELjBRmkvH/exec";
 
 let leitor;
-
+let conviteAtual = null;
 function mostrar(texto) {
   document.getElementById("resultado").textContent = texto;
 }
@@ -63,13 +64,88 @@ function iniciarLeitor() {
     { fps: 10, qrbox: { width: 250, height: 250 } },
     codigo => {
       leitor.stop();
-      mostrar("QR Code identificado: " + codigo);
-      // A conexão com a planilha será configurada na próxima etapa.
+      mostrar("QR Code identificado! Consultando convite...");
+
+      const callback = "retornoQR" + Date.now();
+      const script = document.createElement("script");
+
+   window[callback] = convite => {
+  conviteAtual = convite;
+        delete window[callback];
+        script.remove();
+
+        if (convite.erro) {
+          mostrar(convite.erro);
+          return;
+        }
+
+        mostrar(
+          "Nome: " + convite.nome +
+          "\nHorário: " + convite.horario +
+          "\nEntradas utilizadas: " + convite.entradas +
+          " de " + convite.limite
+        );
+      };
+
+      script.onerror = () => {
+        delete window[callback];
+        script.remove();
+        mostrar("Erro ao consultar a planilha.");
+      };
+
+      script.src = SISTEMA +
+        "?acao=buscar&id=" + encodeURIComponent(codigo.trim()) +
+        "&callback=" + callback;
+
+      document.body.appendChild(script);
     },
     () => {}
   ).catch(erro => {
-    mostrar("Não foi possível abrir a câmera: " + erro);
+    mostrar("Erro da câmera: " + erro);
   });
+}
+  function confirmarEntrada() {
+  if (!conviteAtual || conviteAtual.erro) {
+    mostrar("Leia um QR Code válido primeiro.");
+    return;
+  }
+
+  mostrar("Registrando entrada...");
+
+  const callback = "retornoEntrada" + Date.now();
+  const script = document.createElement("script");
+
+  window[callback] = resultado => {
+    delete window[callback];
+    script.remove();
+
+    if (resultado.erro) {
+      mostrar(resultado.erro);
+      return;
+    }
+
+    conviteAtual = null;
+
+    mostrar(
+      "ENTRADA CONFIRMADA!\n\n" +
+      "Nome: " + resultado.nome +
+      "\nHorário: " + resultado.horario +
+      "\nEntradas utilizadas: " + resultado.entradas +
+      " de " + resultado.limite
+    );
+  };
+
+  script.onerror = () => {
+    delete window[callback];
+    script.remove();
+    mostrar("Erro ao registrar entrada.");
+  };
+
+  script.src = SISTEMA +
+    "?acao=registrar&id=" + encodeURIComponent(conviteAtual.id) +
+    "&callback=" + callback;
+
+  document.body.appendChild(script);
 }
 </script>
 </body>
