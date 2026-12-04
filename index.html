@@ -1,0 +1,76 @@
+
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Leitor - Formatura 2026</title>
+  <script src="https://unpkg.com/html5-qrcode"></script>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      background: #eef2f8;
+      text-align: center;
+      padding: 20px;
+    }
+    .painel {
+      background: white;
+      max-width: 420px;
+      margin: auto;
+      padding: 22px;
+      border-radius: 14px;
+    }
+    h2 { color: #173b70; }
+    button {
+      background: #173b70;
+      color: white;
+      border: 0;
+      padding: 15px;
+      border-radius: 8px;
+      font-size: 17px;
+      width: 100%;
+      margin-top: 12px;
+    }
+    #leitor { width: 100%; margin-top: 15px; }
+    #resultado { margin-top: 18px; font-weight: bold; }
+  </style>
+</head>
+<body>
+  <div class="painel">
+    <h2>CONSTRUTORES DA PAZ</h2>
+    <h3>FORM​​ATURA 2026</h3>
+    <div id="leitor"></div>
+    <button onclick="iniciarLeitor()">LER QR CODE</button>
+    <div id="resultado">Aguardando leitura do convite.</div>
+  </div>
+
+<script>
+const SISTEMA = "https://script.google.com/macros/s/AKfycbzW8fvsWD3KhiVEYygvmYLyv8r0PyTl2WK-Ms1NYj3cMpu0HXaY2Z1Yy3AELjBRmkvH/exec";
+
+let leitor;
+
+function mostrar(texto) {
+  document.getElementById("resultado").textContent = texto;
+}
+
+function iniciarLeitor() {
+  if (!leitor) leitor = new Html5Qrcode("leitor");
+
+  mostrar("Abrindo câmera...");
+
+  leitor.start(
+    { facingMode: "environment" },
+    { fps: 10, qrbox: { width: 250, height: 250 } },
+    codigo => {
+      leitor.stop();
+      mostrar("QR Code identificado: " + codigo);
+      // A conexão com a planilha será configurada na próxima etapa.
+    },
+    () => {}
+  ).catch(erro => {
+    mostrar("Não foi possível abrir a câmera: " + erro);
+  });
+}
+</script>
+</body>
+</html>
